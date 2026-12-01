@@ -1,22 +1,47 @@
-# Box + Salesforce Agentic Template
+# Box and Salesforce agentic template
 
-A starter that lets a coding agent (Claude Code, Codex, Cursor, or similar) turn a plain-language business request into a governed Box + Salesforce workflow demo. Box holds the governed content, Salesforce holds the structured records, and a person makes every consequential decision. The agent runs a guided intake, gets your confirmation of a build brief, then generates a sibling project with working code, a mock MCP tool server, Salesforce DX metadata, Box deployment assets, a Dispatch-compatible manifest, and demo materials. Fixtures let you rehearse before any live call. A finished solution requires a live connection to Box and to Salesforce. That requirement is stored in the portable project config. The runtime stays in mock mode until a live adapter is implemented and verified, so a fixture walkthrough cannot be reported as a live connection.
+Describe the business problem in your own words, or attach a demo storyboard. A coding agent (Claude Code, Codex, Cursor, or similar) turns that into a Box and Salesforce workflow demo. Box holds the content, Salesforce holds the records, and a person makes every consequential decision.
 
 ## Quick start
 
-1. Create a repo from this template, clone it, and open it in your coding agent.
-2. Send one prompt:
+You need Python 3.11+ and Git. Create a repo from this template, clone it, and open that folder in your coding agent. No cloud account is required to rehearse. A finished solution still needs a live connection to Box and to Salesforce ([live prerequisites](docs/REFERENCE.md#live-prerequisites)).
 
-   ```text
-   Follow README.md. My business request: <describe the problem and the outcome you want in a sentence or two>.
-   ```
+Pick one way to start.
 
-3. Answer the agent's questions, a few at a time. Review the build brief it shows you and confirm it.
-4. The agent creates the tailored project in a brand-new sibling directory, `../<your-slug>`, runs its checks, and tells you what is offline, what is deployable, and what still needs live work.
-   - **The template stays untouched:** generation never writes into an existing directory and refuses if the destination exists. Use `--destination` to put the project somewhere else outside the template.
-   - **Git:** the new project gets its own fresh Git repository on `main`, with no template history and no remote. Add a remote yourself before pushing.
+### Start from a business problem
 
-Requires Python 3.11+ and Git. No cloud account, API key, or Node runtime is needed for the fixture walkthrough. Delivery still requires the live connection recorded in `config/project.json`. Going live needs the [live prerequisites](docs/REFERENCE.md#live-prerequisites).
+Send this, and replace the paragraph with your own words. A few sentences are enough.
+
+```text
+Follow README.md.
+
+My business problem:
+We review supplier certificates by hand. The files live in Box, the supplier record lives in Salesforce, and a manager has to approve any exception. I want a demo where the agent finds the certificate, compares it with the record, and stops for that approval.
+```
+
+Name the people, the Box files, and the Salesforce records when you already know them. Leave out anything you have not decided. The agent will ask.
+
+### Start from a demo storyboard
+
+Attach the storyboard (HTML, Markdown, PDF, or slides) and send this.
+
+```text
+Follow README.md. The attached demo storyboard is the business request.
+
+Read docs/STORYBOARD-BRIEF.md. Record every decision the storyboard already states, and ask only what it leaves open. If I correct the storyboard, keep my correction.
+```
+
+A storyboard can settle the project name, the flow, the Salesforce objects, the files, and what is out of scope. Those decisions are not asked again. Your own words win when they disagree with the storyboard.
+
+### What happens next
+
+1. Answer the remaining questions, a few at a time.
+2. Read the build brief. Confirm it when it matches what you want.
+3. The agent creates a new sibling folder, `../<your-slug>`, runs its checks, and tells you what the fixture walkthrough covers and what still needs a live connection.
+
+The template folder is never overwritten. If that sibling folder already exists, pick another path with `--destination`. The new project has its own Git history and no remote. Add a remote before you push it.
+
+The Commercial Loan Review pages in `docs/generated/` are a synthetic example of the output. They are not your project.
 
 ## For AI agents: start here
 
@@ -26,14 +51,16 @@ Follow these steps in order. Do not skip ahead to domain code.
 2. **Set up and baseline.**
 
    ```bash
-   python3 -m venv .venv && source .venv/bin/activate
+   python3 -m venv .venv
+   source .venv/bin/activate
    python -m pip install -e '.[mcp,dev]'
    python scripts/validate.py
    ```
 
 3. **Run the intake.** Use the `gather-use-case` skill and `scripts/intake.py` ([guided intake](docs/GUIDED-PROMPT.md)).
-   - Start with `python scripts/intake.py start --brief "<the user's request>"`, then loop `next` → ask → `answer`.
-   - Ask at most three related questions per turn, in catalog order. Do not re-ask what the user already said.
+   - Start with `python scripts/intake.py start --brief "<the user's words>"`, then loop `next` → ask → `answer`. Keep the business problem verbatim.
+   - When the user attaches a demo storyboard, read [docs/STORYBOARD-BRIEF.md](docs/STORYBOARD-BRIEF.md) first. Record every decision it already states as `source=brief`, and ask only the gaps. A full-scope table is not in scope when a lean flow or an out-of-scope section excludes it. If the user corrects the storyboard, keep the correction.
+   - Ask at most three related questions per turn, in catalog order. Do not re-ask what the user or the storyboard already settled.
    - Record your own recommendations with `--source agent --status proposed`. Never present them as the user's decisions.
    - Do not treat the bundled loan example as the user's requirements.
 4. **Confirm.** Show the full `review` output. Run `confirm --fingerprint …` only after the user confirms that exact brief. Never confirm it yourself.

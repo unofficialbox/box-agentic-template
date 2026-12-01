@@ -23,6 +23,8 @@ def main():
     project = json.loads((ROOT / "config/project.json").read_text())
     if project["kind"] not in {"template", "project"} or project["mode"] != "mock":
         raise ValueError("Unsupported project kind or runtime mode")
+    if project.get("required_connections") != ["box", "salesforce"]:
+        raise ValueError("A live Box and Salesforce connection is required for delivery")
     load_catalog(ROOT)
     if (ROOT / "config/intake.local.json").exists():
         require_ready(ROOT, ROOT / "config/intake.local.json")
@@ -46,7 +48,8 @@ def main():
             raise ValueError("Invalid skill frontmatter: " + str(skill))
     subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"], cwd=ROOT, check=True)
     subprocess.run([sys.executable, "scripts/demo.py"], cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
-    print("Validated contracts, skill parity, scaffold tests, and offline workflow")
+    print("Validated contracts, skill parity, scaffold tests, and the fixture walkthrough. "
+          "A live Box and Salesforce connection is required and was not verified.")
 
 
 if __name__ == "__main__":

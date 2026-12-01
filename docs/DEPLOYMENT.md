@@ -37,8 +37,8 @@ No Dispatch installation is needed. Give your coding agent the `deploy-solution`
 3. Read the Box workspace/children and sample source mappings from `dispatch.bcl` → `metadata.manifest.box`. Create or reuse the exact authorized folder tree; reconcile conflicts instead of choosing a similarly named folder.
 4. Read `config/box/metadata-templates.bcl` → `resources[0].config.templates`. Translate each template to the connector's discovered schema, using enterprise scope. The local BCL wrapper itself is not a Box API request.
 5. Upload only the declared sample files into their mapped stage folders. Record every created resource ID and verify each response.
-6. Assign appropriate Salesforce permissions, create the intended business records, and bind each real record's `Box_Folder_ID__c` to the verified Box folder ID. Apply the Box document metadata linking files to those records.
-7. Implement/connect live adapters and rehearse the actual use case. Until then, describe the result as deployed infrastructure with an offline workflow example.
+6. Assign appropriate Salesforce permissions and create the intended business records. When Box for Salesforce is installed, do not create the record folder with the Box CLI or API. Let the record-triggered flow or `createFolderForRecordId` create it, then read the id from `box__FRUP__c` and the operator URL from `box__Folder_Meta__c`. See [Box + Salesforce](BOX-SALESFORCE.md). Otherwise bind each real record's `Box_Folder_ID__c` to the verified Box folder ID. Apply the Box document metadata linking files to those records.
+7. Implement and verify live adapters, then rehearse the actual use case. Until an adapter is implemented and verified, describe the result as deployed infrastructure plus the fixture walkthrough. Do not describe that walkthrough as a completed live connection.
 
 The deployment skill orchestrates available tools; the template does not include an autonomous cloud-write command or provision credentials. Missing connector permissions/capabilities are reported explicitly. Keep local bindings in ignored files and tokens in your existing credential store.
 

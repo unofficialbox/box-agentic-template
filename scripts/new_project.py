@@ -54,7 +54,9 @@ def generate(slug, name, system_of_record, destination, *, init_git=False, sourc
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source / entry, target)
         project = {"kind": "project", "slug": slug, "name": name,
-                   "system_of_record": "Salesforce", "required_platforms": ["box", "salesforce"], "mode": "mock"}
+                   "system_of_record": "Salesforce", "mode": "mock",
+                   "required_platforms": ["box", "salesforce"],
+                   "required_connections": ["box", "salesforce"]}
         (staging / "config/project.json").write_text(json.dumps(project, indent=2) + "\n")
         if intake_state is not None:
             shutil.copyfile(intake_state, staging / "config/intake.local.json")

@@ -11,7 +11,7 @@ from jsonschema import ValidationError
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
 from new_project import generate
-from build_deliverables import build, render
+from build_deliverables import build, operator_href, render
 
 
 class DeliverableTests(unittest.TestCase):
@@ -37,12 +37,60 @@ class DeliverableTests(unittest.TestCase):
         self.assertTrue(all('> ' + line in outputs['solution-brief.md'] for line in self.usecase['business_prompt'].splitlines() if line))
         self.assertNotIn('<script', outputs['storyboard.html'])
         self.assertNotIn('src="http', outputs['storyboard.html'])
+        self.assertNotIn('Prologis', outputs['storyboard.html'])
+        self.assertNotIn('prologis', outputs['storyboard.html'])
+        for anchor in ('id="overview"', 'id="open"', 'id="spine"', 'id="flow"', 'id="beats"', 'id="checks"'):
+            self.assertIn(anchor, outputs['storyboard.html'])
+        self.assertIn('href="https://app.box.com/file/file-demo-terms"', outputs['storyboard.html'])
+        self.assertIn('href="https://app.box.com/folder/folder-demo-001"', outputs['storyboard.html'])
+        self.assertIn('href="https://demo.lightning.force.com/lightning/r/Agentic_Work_Item__c/case-demo-001/view"', outputs['storyboard.html'])
+        self.assertIn('target="_blank"', outputs['storyboard.html'])
+        self.assertIn('[Open term sheet](https://app.box.com/file/file-demo-terms)', outputs['storyboard.md'])
+        self.assertIn('Live connection required', outputs['storyboard.html'])
+        self.assertIn('live connection to Box', outputs['solution-brief.md'])
+        self.assertIn('not a completed live connection', outputs['demo-runbook.md'])
+        self.assertIn('does not complete that connection', outputs['acceptance.md'])
         build(self.dest)
         self.assertEqual(build(self.dest, check=True), [])
         (self.dest / 'docs/generated/process.svg').write_text('stale')
         self.assertEqual(build(self.dest, check=True), ['process.svg'])
         build(self.dest)
         self.assertEqual(build(self.dest, check=True), [])
+
+    def test_live_links_replace_sample_urls_and_leave_the_default_unchanged(self):
+        runtime = {"operator_links": {
+            "salesforce_url": "https://demo.lightning.force.com/lightning/r/Opportunity/006000000000001AAA/view",
+            "folder_url": "https://app.box.com/folder/12345",
+            "files": {"file-demo-terms": "https://app.box.com/file/67890"},
+        }}
+        (self.dest / "config/runtime.local.json").write_text(json.dumps(runtime))
+        default = render(self.dest)["storyboard.html"]
+        live = render(self.dest, live_links=True)["storyboard.html"]
+        self.assertIn('href="https://app.box.com/file/file-demo-terms"', default)
+        self.assertIn('href="https://app.box.com/file/67890"', live)
+        self.assertIn('href="https://app.box.com/folder/12345"', live)
+        self.assertIn("006000000000001AAA", live)
+        self.assertNotIn('href="https://app.box.com/file/file-demo-terms"', live)
+
+    def test_operator_links_reject_unapproved_hosts(self):
+        fixture = json.loads((self.dest / 'fixtures/workflow.json').read_text())
+        fixture['documents'][0]['url'] = 'https://evil.example/file/file-demo-terms'
+        (self.dest / 'fixtures/workflow.json').write_text(json.dumps(fixture))
+        with self.assertRaisesRegex(ValueError, 'Operator links'):
+            render(self.dest)
+        operator_href("https://example.app.box.com/folder/442731325882")
+        operator_href("https://example.ent.box.com/embed/folder/442731325882")
+        operator_href("https://example.develop.my.salesforce.com/lightning/r/Opportunity/006000000000001AAA/view")
+        for rejected in (
+            "https://evil.example/file/1",
+            "https://example.my.salesforce.com/secur/frontdoor.jsp",
+            "https://app.box.com.evil.example/file/1",
+            "https://example.ent.box.com/embed/folder/1?login_token=secret",
+        ):
+            with self.assertRaises(ValueError):
+                operator_href(rejected)
+        with self.assertRaisesRegex(ValueError, "login_token"):
+            operator_href("https://example.ent.box.com/embed/folder/1?login_token=secret")
 
     def test_business_text_is_escaped_in_html_svg_and_mermaid(self):
         self.usecase['title'] = '<script>alert("test")</script>'

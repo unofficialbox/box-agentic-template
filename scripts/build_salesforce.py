@@ -1,10 +1,9 @@
 """Render the Salesforce metadata starter from the platform and object blueprints."""
 import argparse
 import json
-import re
 from pathlib import Path
 from xml.sax.saxutils import escape
-from box_agentic.platforms import validate_platforms
+from box_agentic.platforms import is_custom_api_name, require_salesforce_api_name, validate_platforms
 from box_agentic.intake import require_ready
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,13 +17,24 @@ def render(root=ROOT):
     spec = json.loads((root / 'config/salesforce/object.json').read_text())
     object_name = sf['object_api_name']
     fields = {f['api_name']: f for f in spec['fields']}
-    required = {sf['external_id_field'], sf['folder_id_field'], sf['status_field'], *sf['field_mapping'].values()}
-    if len(fields) != len(spec['fields']) or not required.issubset(fields):
+    mapped = [sf['external_id_field'], sf['folder_id_field'], sf['status_field'], *sf['field_mapping'].values()]
+    custom_required = {name for name in mapped if is_custom_api_name(name)}
+    # Standard fields such as StageName already exist. Emitting them as CustomField would fail deploy.
+    for name in fields:
+        try:
+            require_salesforce_api_name(name)
+        except ValueError:
+            raise ValueError('Invalid Salesforce field API name') from None
+        if not is_custom_api_name(name):
+            raise ValueError('Standard Salesforce fields already exist and are not emitted as custom metadata')
+    if len(fields) != len(spec['fields']) or not custom_required.issubset(fields):
         raise ValueError('Salesforce metadata must define every mapped custom field exactly once')
     prefix = f'force-app/main/default/objects/{object_name}'
     outputs = {'sfdx-project.json': json.dumps({'packageDirectories': [{'path': 'force-app', 'default': True}],
                'namespace': '', 'sourceApiVersion': spec['api_version']}, indent=2) + '\n'}
-    outputs[f'{prefix}/{object_name}.object-meta.xml'] = f'''<?xml version="1.0" encoding="UTF-8"?>
+    # A custom object is created here. A standard object such as Opportunity is not.
+    if is_custom_api_name(object_name):
+        outputs[f'{prefix}/{object_name}.object-meta.xml'] = f'''<?xml version="1.0" encoding="UTF-8"?>
 <CustomObject xmlns="{NS}">
     <deploymentStatus>Deployed</deploymentStatus>
     <label>{escape(spec['label'])}</label>
@@ -35,9 +45,6 @@ def render(root=ROOT):
 '''
     for field in spec['fields']:
         name = field['api_name']
-        # Names become filenames as well as metadata identifiers.
-        if not re.fullmatch(r'[A-Za-z][A-Za-z0-9_]*__c', name):
-            raise ValueError('Invalid Salesforce field API name')
         body = [f'<fullName>{name}</fullName>']
         if field.get('external_id'):
             body.append('<externalId>true</externalId>')

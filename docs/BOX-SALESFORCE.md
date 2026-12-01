@@ -1,6 +1,6 @@
 # Box + Salesforce are included
 
-Every generated project contains both platform blueprints and a Salesforce metadata starter. A business prompt selects the domain; it does not remove either platform. The offline runtime simulates their responsibilities without requiring accounts.
+Every generated project contains both platform blueprints and a Salesforce metadata starter. A business prompt selects the domain; it does not remove either platform. The fixture runtime simulates their responsibilities without requiring accounts. A finished solution still requires a live connection to both, recorded in `config/project.json` as `required_connections`. Runtime `mode` stays `mock` until an adapter is implemented and verified.
 
 | Platform | Authority | Included starter |
 |---|---|---|
@@ -10,7 +10,7 @@ Every generated project contains both platform blueprints and a Salesforce metad
 
 ## Portable configuration
 
-`config/platforms.json` defines required platforms, authority roles, tool ownership, and the Salesforce field mapping. The starter uses `Agentic_Work_Item__c`:
+`config/platforms.json` defines required platforms, authority roles, tool ownership, and the Salesforce field mapping. Object and field API names may be standard, such as `Opportunity` and `StageName`, or custom names that end in `__c`. The starter uses `Agentic_Work_Item__c`:
 
 - `External_Key__c`: stable business reference for duplicate-safe lookup/upsert in a future adapter.
 - `Box_Folder_ID__c`: exact Box folder mapped to this Salesforce record.
@@ -31,9 +31,19 @@ python scripts/build_salesforce.py
 python scripts/build_salesforce.py --check
 ```
 
-The renderer creates Salesforce DX object/field metadata and project configuration under `salesforce-project/`. Object sharing defaults to Private. The version starts at 67.0, matching the reviewed loans reference; confirm compatibility with your target org before validation or deployment. `deploymentStatus=Deployed` is a Salesforce metadata property, not a claim that this project has been deployed.
+The renderer creates Salesforce DX field metadata and project configuration under `salesforce-project/`. It writes a `CustomObject` only when `object_api_name` ends in `__c`. A standard object such as `Opportunity` receives custom fields, such as `Box_Folder_ID__c`, and the renderer does not try to create the standard object or its standard fields. When you change the object API name, remove the previous folder under `salesforce-project/force-app/main/default/objects/` before deploy so the old object is not deployed with the new one. Object sharing defaults to Private for a custom object. The version starts at 67.0, matching the reviewed loans reference; confirm compatibility with your target org before validation or deployment. `deploymentStatus=Deployed` is a Salesforce metadata property, not a claim that this project has been deployed.
 
 This starter does not provision a Box folder, deploy Apex, grant permissions, register a hosted MCP server, enable Agentforce, or install Box for Salesforce. Choose authenticated connectors and implement the integration surface appropriate to the business prompt. Keep deployment sources, user permissions, server-side access checks, and live tests in the generated project's implementation scope.
+
+## Record folder when Box for Salesforce is installed
+
+Box for Salesforce owns the folder for a record. Create that folder only through the existing record-triggered flow, or through the toolkit method `createFolderForRecordId`. Do not create a parallel folder with the Box CLI or the Box API and then point the storyboard at it. Those are different folders.
+
+Read the folder id from the managed object `box__FRUP__c`. Filter on `box__Record_ID_Indexed__c`. Do not use the legacy `box__Record_ID__c` field. `box__Folder_ID__c` on that FRUP row is the Box folder. The toolkit method `getFolderIdByRecordId` returns the same id.
+
+Read the operator URL from `box__Folder_Meta__c.box__Folder_Share_Link__c` when that field is set. An embed link of the form `https://<enterprise>.ent.box.com/embed/folder/<id>` is acceptable only with no query string. Never write a `getFolderUrl` result into a storyboard or any other operator-facing page. That URL can contain a `login_token`, which is a credential.
+
+The portable blueprint may still store the resolved id in the Salesforce field named by `folder_id_field`. The starter uses `Box_Folder_ID__c` on a custom object. That field records the id. It is not a second folder.
 
 ## Tool routing
 

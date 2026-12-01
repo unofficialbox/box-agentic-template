@@ -1,6 +1,6 @@
 # Acceptance checklist
 
-These are required checks, not claims that a live test passed.
+These are required checks, not claims that a live test passed. A live connection to Box and a live connection to Salesforce are required for delivery. Passing this checklist does not complete that connection.
 
 - [ ] The fixture walkthrough performs zero external writes.
 - [ ] Every document finding names a file, version, and evidence location.

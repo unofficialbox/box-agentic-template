@@ -23,8 +23,8 @@ class IntakeTests(unittest.TestCase):
         self.catalog = load_catalog(ROOT)
         self.state = new_state('Onboard suppliers using Box documents and Salesforce records.')
 
-    def complete(self, mode='offline'):
-        state = answer(self.catalog, self.state, 'implementation_depth', mode)
+    def complete(self):
+        state = answer(self.catalog, self.state, 'implementation_depth', 'live_connection')
         while next_batch(self.catalog, state)['stage'] == 'questions':
             for question in next_batch(self.catalog, state)['questions']:
                 value = question['choices'][0] if question.get('choices') else 'Concrete test decision for ' + question['id']
@@ -46,20 +46,32 @@ class IntakeTests(unittest.TestCase):
         self.assertEqual(next_batch(self.catalog, state), next_batch(self.catalog, state))
         self.assertEqual(state['answers']['project_identity']['source'], 'brief')
 
-    def test_offline_and_live_branches_have_exact_question_coverage(self):
+    def test_live_connection_is_required_and_covers_preparation_questions(self):
         initial = review(self.catalog, self.state)
         self.assertEqual(len(initial['conditional_pending']), 3)
         self.assertEqual(initial['deferred_by_scope'], [])
-        offline = self.complete()
-        result = review(self.catalog, offline)
-        self.assertEqual(len(result['answers']), 29)
-        self.assertEqual(len(result['deferred_by_scope']), 3)
+        depth = question_map(self.catalog)['implementation_depth']
+        self.assertEqual(depth['choices'], ['live_connection'])
+        for rejected in ('offline', 'live_adapters'):
+            with self.subTest(rejected=rejected), self.assertRaises(ValueError):
+                answer(self.catalog, self.state, 'implementation_depth', rejected)
+        selected = answer(self.catalog, self.state, 'implementation_depth', 'live_connection')
+        self.assertTrue({'live_targets', 'live_capabilities', 'live_verification'} <= set(review(self.catalog, selected)['missing']))
+        done = self.complete()
+        result = review(self.catalog, done)
+        self.assertEqual(len(result['answers']), 32)
+        self.assertEqual(result['deferred_by_scope'], [])
         self.assertEqual(result['missing'], [])
-        scoped = answer(self.catalog, offline, 'live_targets', 'Previously supplied test org alias, kept outside active build scope')
-        self.assertEqual(review(self.catalog, scoped)['inactive_answers'][0]['id'], 'live_targets')
-        live = answer(self.catalog, offline, 'implementation_depth', 'live_adapters')
-        self.assertEqual(set(review(self.catalog, live)['missing']), {'live_targets', 'live_capabilities', 'live_verification'})
-        self.assertEqual(len(review(self.catalog, self.complete('live_adapters'))['answers']), 32)
+        early = answer(self.catalog, self.state, 'live_targets', 'Named alias only, with no token or org id')
+        self.assertEqual(review(self.catalog, early)['inactive_answers'][0]['id'], 'live_targets')
+        gather = (ROOT / '.agents/skills/gather-use-case/SKILL.md').read_text()
+        connect = (ROOT / '.agents/skills/connect-tools/SKILL.md').read_text()
+        self.assertIn('live_connection', gather)
+        self.assertNotIn('live_adapters', gather)
+        self.assertIn('box__FRUP__c', connect)
+        self.assertIn('box__Record_ID_Indexed__c', connect)
+        self.assertIn('login_token', connect)
+        self.assertIn('createFolderForRecordId', connect)
 
     def test_recommendations_remain_visible_until_user_confirms_brief(self):
         state = self.complete()

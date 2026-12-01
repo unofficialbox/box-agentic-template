@@ -16,7 +16,7 @@
       "type": "string"
     }
   ],
-  "lookup": "Resolve the Salesforce record first; obtain its Box_Folder_ID__c and bound every document search to that folder.",
+  "lookup": "Resolve the Salesforce record first. When Box for Salesforce is installed, read the folder id from box__FRUP__c filtered on box__Record_ID_Indexed__c (box__Folder_ID__c). Do not create a parallel folder, and do not use getFolderUrl. Otherwise use the Salesforce folder field named in config/platforms.json. Bound every document search to that folder.",
   "bytes_authority": "Box",
   "deployment": "Translate this blueprint to the authenticated Box tenant schema; this is not a deploy request."
 }

@@ -44,14 +44,13 @@
       "questions": [
         {
           "id": "implementation_depth",
-          "prompt": "Should the first build be an offline demo or include implemented live Box and Salesforce adapters? Infrastructure deployment alone does not make the workflow live.",
+          "prompt": "A finished solution requires a live connection to Box and a live connection to Salesforce. Offline fixtures remain a local development check and are not a delivery choice. Confirm live_connection. This does not mean adapter code already exists, and it does not authorize a live call.",
           "maps_to": [
             "config/project.json",
             "docs/DEPLOYMENT.md"
           ],
           "choices": [
-            "offline",
-            "live_adapters"
+            "live_connection"
           ]
         },
         {
@@ -330,7 +329,7 @@
           ],
           "when": {
             "question": "implementation_depth",
-            "equals": "live_adapters"
+            "equals": "live_connection"
           }
         },
         {
@@ -342,7 +341,7 @@
           ],
           "when": {
             "question": "implementation_depth",
-            "equals": "live_adapters"
+            "equals": "live_connection"
           }
         },
         {
@@ -354,7 +353,7 @@
           ],
           "when": {
             "question": "implementation_depth",
-            "equals": "live_adapters"
+            "equals": "live_connection"
           }
         }
       ]

@@ -20,7 +20,7 @@ flowchart TD
   salesforce <-->|Record to Box folder mapping| box
   code --> verify[Behavior and MCP tests]
   definition --> verify
-  verify --> handoff[Reviewable offline demo bundle]
+  verify --> handoff[Reviewable fixture bundle]
 ```
 
 The business process for the included use case is rendered separately at [process.svg](generated/process.svg), with [Mermaid source](generated/process.mmd).

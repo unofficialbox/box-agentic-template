@@ -47,6 +47,9 @@ class PlatformTests(unittest.TestCase):
         subprocess.run([sys.executable, str(ROOT / 'scripts/new_project.py'), '--slug', 'cli-case',
                         '--name', 'CLI Case', '--scaffold-only', '--destination', str(dest)], check=True, capture_output=True)
         self.assertEqual(json.loads((dest / 'config/project.json').read_text())['system_of_record'], 'Salesforce')
+        generated = json.loads((dest / 'config/project.json').read_text())
+        self.assertEqual(generated['mode'], 'mock')
+        self.assertEqual(generated['required_connections'], ['box', 'salesforce'])
         with self.assertRaisesRegex(ValueError, 'requires Salesforce'):
             generate('wrong-crm', 'Wrong CRM', 'Other CRM', Path(self.tmp.name) / 'other')
 
@@ -70,6 +73,16 @@ class PlatformTests(unittest.TestCase):
         project['system_of_record'] = 'Other CRM'
         self.save('config/project.json', project)
         with self.assertRaises(ValueError):
+            validate_platforms(self.root)
+        project['system_of_record'] = 'Salesforce'
+        project['mode'] = 'live'
+        self.save('config/project.json', project)
+        with self.assertRaisesRegex(ValueError, 'mock'):
+            validate_platforms(self.root)
+        project['mode'] = 'mock'
+        del project['required_connections']
+        self.save('config/project.json', project)
+        with self.assertRaisesRegex(ValueError, 'live Box and Salesforce connection'):
             validate_platforms(self.root)
 
     def test_narrative_cannot_remove_box_or_salesforce(self):
@@ -102,6 +115,42 @@ class PlatformTests(unittest.TestCase):
         build(self.root)
         self.assertEqual(build(self.root, check=True), [])
         subprocess.run([sys.executable, 'scripts/build_salesforce.py', '--check'], cwd=self.root, check=True, capture_output=True)
+
+    def test_standard_object_and_standard_fields_skip_custom_object_metadata(self):
+        from box_agentic.platforms import is_custom_api_name, require_salesforce_api_name
+        for name in ('Opportunity', 'StageName', 'Description', 'SystemModstamp', 'Agentic_Work_Item__c',
+                     'Box_Folder_ID__c', 'box__FRUP__c', 'box__Record_ID_Indexed__c', 'box__Folder_Share_Link__c'):
+            require_salesforce_api_name(name)
+        self.assertTrue(is_custom_api_name('Box_Folder_ID__c'))
+        self.assertFalse(is_custom_api_name('StageName'))
+        self.assertFalse(is_custom_api_name('Opportunity'))
+        for bad in ('../escape', 'Has Space', '1Opportunity', '__c', 'Status__'):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                require_salesforce_api_name(bad)
+        config = copy.deepcopy(self.config)
+        config['salesforce']['object_api_name'] = 'Opportunity'
+        config['salesforce']['status_field'] = 'StageName'
+        config['salesforce']['field_mapping']['amount'] = 'Amount'
+        config['salesforce']['field_mapping']['notes'] = 'Description'
+        self.save('config/platforms.json', config)
+        spec = json.loads((self.root / 'config/salesforce/object.json').read_text())
+        spec['fields'] = [field for field in spec['fields'] if field['api_name'] not in {'Status__c', 'Amount__c'}]
+        self.save('config/salesforce/object.json', spec)
+        self.assertEqual(validate_platforms(self.root)['salesforce']['object_api_name'], 'Opportunity')
+        outputs = render(self.root)
+        self.assertFalse(any(name.endswith('object-meta.xml') for name in outputs))
+        self.assertIn('force-app/main/default/objects/Opportunity/fields/Box_Folder_ID__c.field-meta.xml', outputs)
+        self.assertNotIn('force-app/main/default/objects/Opportunity/fields/StageName.field-meta.xml', outputs)
+        self.assertNotIn('force-app/main/default/objects/Opportunity/fields/Amount.field-meta.xml', outputs)
+        self.assertIn('sfdx-project.json', outputs)
+        spec['fields'].append({'api_name': 'StageName', 'label': 'Stage', 'type': 'Text', 'length': 40})
+        self.save('config/salesforce/object.json', spec)
+        with self.assertRaisesRegex(ValueError, 'Standard Salesforce fields'):
+            render(self.root)
+        lookup = json.loads((self.root / 'config/box/content-model.json').read_text())['lookup']
+        self.assertIn('box__FRUP__c', lookup)
+        self.assertIn('box__Record_ID_Indexed__c', lookup)
+        self.assertIn('getFolderUrl', lookup)
 
     def test_metadata_missing_mapped_field_unsupported_type_and_unsafe_name_refuse(self):
         original = json.loads((self.root / 'config/salesforce/object.json').read_text())

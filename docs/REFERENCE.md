@@ -4,7 +4,7 @@ This page holds the detail that is not in the README. Start with the [README](..
 
 ## The reference example
 
-The bundled loan example shows the core pattern: document evidence → comparison with the record → proposed update → checks on the generated document. Box and Salesforce are simulated in the offline walkthrough. Bedrock, Databricks, and a frontend are optional. Live accounts are needed only for live integration.
+The bundled loan example shows the core pattern: document evidence → comparison with the record → proposed update → checks on the generated document. Box and Salesforce are simulated in the fixture walkthrough. A finished solution still requires a live connection to both, recorded in `config/project.json` as `required_connections`. The walkthrough does not establish that connection. Runtime `mode` stays `mock` until an adapter is implemented and verified. Bedrock, Databricks, and a frontend are optional.
 
 ## Verify
 
@@ -40,7 +40,7 @@ python -m pip install -e '.[mcp,dev]'
 python scripts/validate.py
 ```
 
-- **What it does:** creates a new sibling Git repository, copies only allowlisted source (`config/scaffold.json`), and sets the project identity in `config/project.json`.
+- **What it does:** creates a new sibling Git repository, copies only allowlisted source (`config/scaffold.json`), and sets the project identity in `config/project.json`, including `required_connections` for Box and Salesforce. Runtime `mode` stays `mock`.
 - **What it leaves out:** Git history, credentials, local bindings, installed dependencies, and outputs.
 - **Content:** the example stays synthetic loans until tailored.
 - **Destination:** existing destinations are refused. Use `--destination` for a different location outside the source tree.
@@ -105,7 +105,7 @@ sf org list
 - **Before connecting:** after installing the package, assign `box__Box_Admin_All_Licenses` (Box Admin, All Licenses) to the System Administrator who will connect Box. Do this before asking them to connect in Box Settings.
 - **Check:** verify the assignment with a `PermissionSetAssignment` query before the hand-off.
 
-Agents: run `sf --version` and `sf org list` before planning any standalone Salesforce deploy. For Box, call the connector's `who_am_i`. If no connector is available, run `box --version` and `box users:get me`. If any of these checks fail, stop and point the user here instead of guessing.
+Agents: run `python scripts/connections.py list` before asking which org or enterprise to use. Show every alias and status and wait for the user to select one. If Salesforce has no connected org, or the selected alias is expired, run `python scripts/connections.py authorize --platform salesforce --alias <alias>`. If Box is missing, run `python scripts/connections.py authorize --platform box`. If the Box session is expired, add `--reauthorize`. The list command never prints tokens. If the CLIs are not installed, stop and point the user at the install steps above instead of guessing.
 
 ## Standalone and Dispatch deployment
 

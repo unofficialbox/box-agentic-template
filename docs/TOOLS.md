@@ -18,7 +18,7 @@ All tools are read-only, idempotent, closed-world mock implementations. Required
 
 ## Bind a live capability
 
-Start with a read-only operation in a disposable folder. Discover the actual connected inventory and input/output schemas; never copy a tool name from the inspiration repositories without checking your connector.
+Start with a read-only operation in a disposable folder. Run `python scripts/connections.py list` and let the user select the Box session and Salesforce alias before any live call. Discover the actual connected inventory and input/output schemas; never copy a tool name from the inspiration repositories without checking your connector.
 
 Record a binding in ignored `config/runtime.local.json` and use this worksheet in the integration change:
 
@@ -31,7 +31,9 @@ Record a binding in ignored `config/runtime.local.json` and use this worksheet i
 | Generation (new capability) | Implement explicitly | Confirmed template/destination | Create document | Job ID, terminal status, exact output |
 | Signature preparation (new capability) | Implement explicitly | Checked output and confirmed signer | Signature preparation | Actual request ID and preparation state |
 
-Prefer an existing purpose-built connector where it provides the required capability. The template does not ship live adapter code or hosted MCP credentials. Runtime `mode=live` refuses; do not remove this guard to imply connectivity.
+Prefer an existing purpose-built connector where it provides the required capability. The template does not ship live adapter code or hosted MCP credentials. `config/project.json` `required_connections` lists Box and Salesforce. That field is the delivery requirement. Runtime `mode=live` refuses; do not remove this guard to imply connectivity. A passing fixture walkthrough is not a completed live connection.
+
+When Box for Salesforce is installed, the record folder comes from that package. Read `box__FRUP__c` on `box__Record_ID_Indexed__c`, and read the operator URL from `box__Folder_Meta__c.box__Folder_Share_Link__c`. Do not create a parallel folder, and do not store a `getFolderUrl` result. See [Box + Salesforce starter](BOX-SALESFORCE.md).
 
 ## Write contracts for a live extension
 

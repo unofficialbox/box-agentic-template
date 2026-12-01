@@ -13,6 +13,7 @@ A source-cited loan review and a checked draft, with human credit approval retai
 - Governed content: Box
 - Structured record: Salesforce
 - Consequential decision: Credit officer
+- Delivery: a live connection to Box and a live connection to Salesforce are required. This brief does not establish either connection.
 
 ## Assumptions
 

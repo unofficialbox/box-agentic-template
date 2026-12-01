@@ -12,7 +12,7 @@
 | Live action verified | Authorized mutation and exact read-back succeed |
 | Presenter ready | Live happy path, failure path, human gate, uncertain completion, and reset rehearsed |
 
-A local test, diagram, or mock receipt does not establish a live deployment. CI files are configuration until a CI run passes. Publication is a separate action.
+A local test, diagram, or mock receipt does not establish a live deployment. Offline verified is a development check. A finished solution still requires a live connection to Box and to Salesforce. CI files are configuration until a CI run passes. Publication is a separate action.
 
 ## Offline walkthrough and reset
 

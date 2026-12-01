@@ -29,6 +29,8 @@ class ScaffoldTests(unittest.TestCase):
         self.assertEqual(project["kind"], "project")
         self.assertEqual(project["name"], 'New "Case"')
         self.assertEqual(project["system_of_record"], "Salesforce")
+        self.assertEqual(project["mode"], "mock")
+        self.assertEqual(project["required_connections"], ["box", "salesforce"])
         self.assertTrue((self.dest / ".git").is_dir())
         self.assertFalse((self.dest / ".venv").exists())
         self.assertFalse((self.dest / "config/runtime.local.json").exists())

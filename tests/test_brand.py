@@ -50,7 +50,9 @@ class BrandTests(unittest.TestCase):
             self.assertIn(token, outputs["process.svg"])
         self.assertIn("Inter Display", outputs["storyboard.html"])
         self.assertIn("'theme': 'base'", outputs["process.mmd"])
-        self.assertNotIn("http", outputs["storyboard.html"].replace("http://www.w3.org/2000/svg", ""))
+        linked = re.sub(r'href="https://(?:app\.box\.com/(?:file|folder)/|(?:[a-z0-9-]+\.)+lightning\.force\.com/)[^"]*"', "", outputs["storyboard.html"])
+        self.assertNotIn("http", linked.replace("http://www.w3.org/2000/svg", ""))
+        self.assertNotIn('src="http', outputs["storyboard.html"])
 
     def test_renderer_refuses_off_brand_copy_but_quotes_the_request(self):
         with tempfile.TemporaryDirectory() as tmp:

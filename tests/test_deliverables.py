@@ -80,12 +80,24 @@ class DeliverableTests(unittest.TestCase):
             render(self.dest)
         operator_href("https://example.app.box.com/folder/442731325882")
         operator_href("https://example.ent.box.com/embed/folder/442731325882")
+        operator_href("https://example.app.box.com/embed/folder/12345")
+        operator_href("https://example.app.box.com/embed/folder/12345?showParentPath=false")
+        operator_href("https://example.app.box.com/embed/folder/12345?showParentPath=false&sortColumn=name&sortDirection=ASC&view=list")
         operator_href("https://example.develop.my.salesforce.com/lightning/r/Opportunity/006000000000001AAA/view")
         for rejected in (
             "https://evil.example/file/1",
             "https://example.my.salesforce.com/secur/frontdoor.jsp",
             "https://app.box.com.evil.example/file/1",
             "https://example.ent.box.com/embed/folder/1?login_token=secret",
+            "https://example.app.box.com/folder/12345?showParentPath=false",
+            "https://example.app.box.com/embed/folder/12345?login_token=secret",
+            "https://example.app.box.com/embed/folder/12345?evil=1",
+            "https://example.app.box.com/embed/folder/12345?",
+            "https://example.app.box.com/embed/folder/12345?showParentPath",
+            "https://example.app.box.com/embed/folder/12345?showParentPath=maybe",
+            "https://example.app.box.com/embed/folder/12345?showParentPath=false&showParentPath=true",
+            "https://example.app.box.com/embed/folder/12345?login%5Ftoken=secret",
+            "https://example.app.box.com/embed/folder/12345#section",
         ):
             with self.assertRaises(ValueError):
                 operator_href(rejected)

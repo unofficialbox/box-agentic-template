@@ -20,7 +20,7 @@ The visual pages in `docs/generated/storyboard.html` are rendered from `config/u
 | Steps | Ordered steps with actor, action, evidence, and the hold condition | `trigger_and_steps`, `exceptions` |
 | Salesforce | Standard or custom objects, the fields a person edits, and fields the demo must not write | `salesforce_model`, `salesforce_lifecycle`, `salesforce_writes` |
 | Files | File names, which folder each file lives in, and the parent folder name | `document_inventory`, `content_structure` |
-| Match rule | The field that changes the result, with two examples that share a stage and return different files | `rules_and_calculations`, `demo_scenarios` |
+| Match rule | The field that changes the result, with two examples that share a stage and return different files. When the surface is Next Best Action, store this rule as data in `config/salesforce/nba.json` and run `python scripts/build_nba.py`. Do not hardcode one sample, and do not compare a picklist such as StageName with `=`. Use `ISPICKVAL` | `rules_and_calculations`, `demo_scenarios` |
 | Generation | Generate, or skip when the org cannot. Name the template, merge fields, and destination folder | `document_generation` |
 | Signatures | Needed, or `none` | `signature_workflow` |
 | Audience | Who watches, how long, and what the follow-up is | `demo_audience` |
@@ -28,7 +28,7 @@ The visual pages in `docs/generated/storyboard.html` are rendered from `config/u
 | Reset | Who runs reset, and that it is safe to run twice | `deployment_operations` |
 | Dependencies | Packages and features that must be verified, marked unknown until checked | `known_dependencies` |
 | Targets | Salesforce alias and Box parent folder. No tokens, emails, or org ids | `live_targets` |
-| Open links | A clickable Salesforce record URL, the Box folder URL, and a URL for each file the operator opens. The Box folder URL is `box__Folder_Share_Link__c` or an embed URL with no query string. Never paste a `getFolderUrl` result; it can contain a `login_token`. The generated storyboard adds links from the fixture. Set `salesforce_url` on the fixture record to the live Lightning URL before a live demo | `demo_scenarios` |
+| Open links | A clickable Salesforce record URL, the Box folder URL, and a URL for each file the operator opens. The Box folder URL is `box__Folder_Share_Link__c` or an embed URL. An embed URL is `https://<subdomain>.app.box.com/embed/folder/<id>` or `https://<enterprise>.ent.box.com/embed/folder/<id>`, and it may include only `showParentPath`, `sortColumn`, `sortDirection`, and `view`. Never paste a `getFolderUrl` result; it can contain a `login_token`. The generated storyboard adds links from the fixture. Set `salesforce_url` on the fixture record to the live Lightning URL before a live demo | `demo_scenarios` |
 
 ## How to read a storyboard that has both a lean flow and a full build list
 

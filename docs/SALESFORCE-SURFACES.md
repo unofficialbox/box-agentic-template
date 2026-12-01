@@ -79,7 +79,7 @@ Settings: `object`, `label`, `plural_label`, `lookup_field`, and `relationship_n
 
 1. **Box app:** create a Box Platform app with Client Credentials Grant, enable it in the enterprise, and add the site origin under CORS domains. Without CORS, previews fail with `cors_origin_not_whitelisted`.
 2. **Credentials:** in Setup, open the `Portal_Box` external credential and set `ClientId` and `ClientSecret` on `Portal_Box_Principal`. They stay encrypted in the org and never appear in source.
-3. **Subject:** set `Portal Box Config` (a custom setting) with a Box User Id (acts as that user) or an Enterprise Id (service account, which must be collaborated on the record folders).
+3. **Subject:** set `Portal Box Config` (a custom setting) with a Box User Id (acts as that user) or an Enterprise Id (service account, which must be collaborated on the record folders). The toolkit user and the seller are different Box users. See [Two Box users](BOX-SALESFORCE.md#two-box-users).
 4. **Packages and access:** install Box for Salesforce, assign `<site>_Box_Access` to portal users, and give them a license that can read the record object. Grant read on any child document object separately.
 5. **Sign fields:** to use Sign, add the two Sign fields to the record object.
 6. **Build and deploy:** build and deploy as above.
@@ -129,6 +129,28 @@ If publishing keeps failing with "Changes for this Bot Version are not allowed a
 Publishing creates an inactive version; activate it with `sf agent activate --api-name <developer_name> --target-org <org>`. Publishing also retrieves generated `bots/` and `genAiPlannerBundles/` into the project; those are ignored because the `.agent` file is the source.
 
 Validation compiles the script in an org with Agentforce enabled. A scratch org without Agentforce times out on the compile service. The template's sample agent compiles against an Agentforce Developer Edition org.
+
+## Next Best Action
+
+`scripts/build_nba.py` reads `config/salesforce/nba.json`. The reference template leaves `enabled` false, so the loan example does not deploy a strategy. When the confirmed surface is Next Best Action, set `enabled` to true, set `context_object` to the record the page shows, and list each recommendation. The match formula is data in that file. Two records at the same stage can still return different items when the formula reads another field, such as Description. The builder does not hardcode one sample industry.
+
+```bash
+python scripts/build_nba.py
+python scripts/build_nba.py --check
+```
+
+The builder writes:
+
+- `recommendationStrategies/<developer_name>.recommendationStrategy-meta.xml` with `recommendationLoad` and `<object>Recommendation</object>`. A load that omits the object fails deploy.
+- One autolaunched flow per recommendation, `flows/<name>.flow-meta.xml`. The flow is Active, its Start element has a connector, and its only input is `recordId`. The accept action receives `recordId` only, so one flow cannot tell two recommendations apart. Replace the no-op assignment with the real accept work for that one item. A flow whose Start has no connector fails with "nothing is connected to the Start element."
+- `flexipages/<developer_name>.flexipage-meta.xml` with the record page component `runtime_communities_nba:builderNbaWidget`.
+- `salesforce-project/nba/<developer_name>.recommendations.json`, the Recommendation records. Each record needs `ActionReference` (the active flow), `AcceptanceLabel`, and `RejectionLabel`. Insert those records in the org after approval. They are data, not metadata, and this file stays outside `force-app` so a metadata deploy does not try to create them.
+
+A picklist such as StageName cannot use `=`. Write `ISPICKVAL($Record.StageName, "Discover")`. The builder rejects a formula that compares StageName with `=`.
+
+Read recommendations with the Connect API. POST `/services/data/vXX.0/connect/recommendation-strategies/<developer_name>/recommendations` with a body of `contextRecordId` and `maxResults`. GET on that path returns `METHOD_NOT_ALLOWED`. The item name in the response is `target.name`.
+
+The page component does not create the Recommendation records. Deploy the strategy and flows, then insert the records from the data file.
 
 ## Reporting problems with these templates
 

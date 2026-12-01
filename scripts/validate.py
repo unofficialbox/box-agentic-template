@@ -11,6 +11,7 @@ from build_salesforce import build as build_salesforce
 from build_deployment import build as build_deployment
 from build_portal import build as build_portal
 from build_agent import build as build_agent
+from build_nba import build as build_nba
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -37,6 +38,8 @@ def main():
         raise ValueError("Run python scripts/build_portal.py to refresh the portal site source")
     if build_agent(check=True):
         raise ValueError("Run python scripts/build_agent.py to refresh the Agent Script bundle")
+    if build_nba(check=True):
+        raise ValueError("Run python scripts/build_nba.py to refresh Next Best Action metadata")
     if build(check=True):
         raise ValueError("Run python scripts/build_deliverables.py to refresh demo materials")
     stale = sync(check=True)

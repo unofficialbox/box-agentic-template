@@ -1,0 +1,24 @@
+{
+  "enabled": false,
+  "developer_name": "Sample_Recommendations",
+  "label": "Sample recommendations",
+  "description": "Recommendations for the context record. Two records at the same stage can return different items when another field differs.",
+  "context_object": "Opportunity",
+  "max_results": 5,
+  "recommendations": [
+    {
+      "name": "Sample_Renewal_Brief",
+      "description": "Open the current brief for a Sample Renewal.",
+      "acceptance_label": "Open",
+      "rejection_label": "Dismiss",
+      "match_formula": "CONTAINS($Record.Description, \"brief\")"
+    },
+    {
+      "name": "Sample_Renewal_Terms",
+      "description": "Open the current terms for a Sample Renewal.",
+      "acceptance_label": "Open",
+      "rejection_label": "Dismiss",
+      "match_formula": "CONTAINS($Record.Description, \"terms\")"
+    }
+  ]
+}

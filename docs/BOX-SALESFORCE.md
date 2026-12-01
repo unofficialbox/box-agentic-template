@@ -41,9 +41,17 @@ Box for Salesforce owns the folder for a record. Create that folder only through
 
 Read the folder id from the managed object `box__FRUP__c`. Filter on `box__Record_ID_Indexed__c`. Do not use the legacy `box__Record_ID__c` field. `box__Folder_ID__c` on that FRUP row is the Box folder. The toolkit method `getFolderIdByRecordId` returns the same id.
 
-Read the operator URL from `box__Folder_Meta__c.box__Folder_Share_Link__c` when that field is set. An embed link of the form `https://<enterprise>.ent.box.com/embed/folder/<id>` is acceptable only with no query string. Never write a `getFolderUrl` result into a storyboard or any other operator-facing page. That URL can contain a `login_token`, which is a credential.
+Read the operator URL from `box__Folder_Meta__c.box__Folder_Share_Link__c` when that field is set. An embed link may be `https://<subdomain>.app.box.com/embed/folder/<id>` or `https://<enterprise>.ent.box.com/embed/folder/<id>`. Those embed links may include only the display parameters `showParentPath`, `sortColumn`, `sortDirection`, and `view`. A file or folder link on `app.box.com`, and a Lightning record link, stay free of a query string. Never write a `getFolderUrl` result into a storyboard or any other operator-facing page. That URL can contain a `login_token`, which is a credential.
 
 The portable blueprint may still store the resolved id in the Salesforce field named by `folder_id_field`. The starter uses `Box_Folder_ID__c` on a custom object. That field records the id. It is not a second folder.
+
+## Two Box users
+
+The Box user that Box for Salesforce uses is a service account. It is not the seller's Box user. The toolkit and the record page run as the service account. The seller's CLI or browser session is a different user. A folder owned by one stays invisible to the other until you collaborate the second user.
+
+Create content folders under a parent the service account already owns, then collaborate the seller with `createCollaboration` and the `VIEWER` role. Calling `box__CreateFolder_v2` or `createFolderForRecordId` under a parent created by the seller's CLI user fails with "The folder was not found or has been deleted." The embed and the UI Element Content Explorer then report that the page user does not have access to this folder.
+
+Write this against a synthetic record such as Sample Renewal. Do not copy emails, tenant ids, or customer folder names into source. The portal service account is the same kind of Box user. See [SALESFORCE-SURFACES.md](SALESFORCE-SURFACES.md) for collaborating that account on record folders.
 
 ## Tool routing
 

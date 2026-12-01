@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import re
 import textwrap
+from urllib.parse import parse_qsl, unquote, urlsplit
 from jsonschema import Draft202012Validator
 from box_agentic.platforms import validate_platforms
 from box_agentic.intake import require_ready
@@ -80,17 +81,27 @@ def process_svg(usecase, brand):
 OPERATOR_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,80}")
 OPERATOR_URL = re.compile(
     r"https://(?:(?:[a-z0-9-]+\.)*app\.box\.com/(?:file|folder)/[A-Za-z0-9][A-Za-z0-9_-]{0,80}"
+    r"|(?:[a-z0-9-]+\.)*app\.box\.com/embed/folder/[A-Za-z0-9][A-Za-z0-9_-]{0,80}"
     r"|(?:[a-z0-9-]+\.)*ent\.box\.com/embed/folder/[A-Za-z0-9][A-Za-z0-9_-]{0,80}"
     r"|(?:[a-z0-9-]+\.)+(?:lightning\.force\.com|my\.salesforce\.com)/lightning/r/[A-Za-z][A-Za-z0-9_]{0,80}/[A-Za-z0-9][A-Za-z0-9_-]{0,80}/view)"
 )
+# Display options for a Box embed folder. Anything else, including login_token, is refused.
+EMBED_QUERY = {
+    "showParentPath": re.compile(r"true|false"),
+    "sortColumn": re.compile(r"[A-Za-z][A-Za-z0-9_]{0,40}"),
+    "sortDirection": re.compile(r"asc|desc|ASC|DESC"),
+    "view": re.compile(r"[A-Za-z][A-Za-z0-9_]{0,40}"),
+}
 
 
 def operator_href(url):
-    """Accept only an https Box file, Box folder, or Salesforce Lightning URL.
+    """Accept an https Box file, Box folder, Box embed folder, or Lightning URL.
 
     A getFolderUrl result is refused. It can carry a login_token query parameter,
-    which is a credential and must not appear in a storyboard. Embed folder links
-    are accepted only with no query string.
+    which is a credential and must not appear in a storyboard. An embed folder
+    link on app.box.com or ent.box.com may include only showParentPath,
+    sortColumn, sortDirection, and view. File, folder, and Lightning links stay
+    free of a query string.
 
     Args:
         url: Candidate operator link.
@@ -100,12 +111,32 @@ def operator_href(url):
 
     Raises:
         ValueError: The URL is not an allowlisted Box or Lightning link, or it
-            contains a query string or login_token.
+            contains a fragment, login_token, or a query parameter that is not
+            a safe embed display option.
     """
-    if isinstance(url, str) and ("login_token" in url or "?" in url or "#" in url):
+    if not isinstance(url, str) or "login_token" in unquote(url).lower() or "#" in url:
         raise ValueError("Operator links must not include a query string or login_token")
-    if not isinstance(url, str) or OPERATOR_URL.fullmatch(url) is None:
+    parts = urlsplit(url)
+    base = urlsplit(url)._replace(query="", fragment="").geturl()
+    if OPERATOR_URL.fullmatch(base) is None:
         raise ValueError("Operator links must be https Box or Salesforce Lightning URLs")
+    if parts.query == "" and "?" not in url:
+        return url
+    embed = "/embed/folder/" in parts.path and parts.netloc.endswith(".box.com")
+    if not embed:
+        raise ValueError("Operator links must not include a query string or login_token")
+    try:
+        pairs = parse_qsl(parts.query, keep_blank_values=True, strict_parsing=True)
+    except ValueError:
+        raise ValueError("Operator links must not include a query string or login_token") from None
+    seen = set()
+    for key, value in pairs:
+        rule = EMBED_QUERY.get(key)
+        if key in seen or rule is None or rule.fullmatch(value) is None:
+            raise ValueError("Embed links may include only showParentPath, sortColumn, sortDirection, and view")
+        seen.add(key)
+    if not pairs:
+        raise ValueError("Operator links must not include a query string or login_token")
     return url
 
 
